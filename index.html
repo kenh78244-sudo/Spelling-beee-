@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Weekly Spelling</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1B2430">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Spelling">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap');
+
+  :root{
+    --ink:#1B2430;
+    --ink2:#232E3D;
+    --honey:#E3A21A;
+    --honey-light:#F4C25C;
+    --honey-dim:#8C6A24;
+    --paper:#F3EDE0;
+    --paper-dim:#C9C2B2;
+    --good:#5FA875;
+    --bad:#C5654C;
+    --radius:14px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(circle at 20% 10%, rgba(227,162,26,0.08), transparent 40%),
+      radial-gradient(circle at 80% 90%, rgba(227,162,26,0.06), transparent 45%),
+      var(--ink);
+    color:var(--paper);
+    font-family:'Inter',sans-serif;
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+  .hex-bg{
+    position:fixed; inset:0; z-index:0; opacity:0.05; pointer-events:none;
+    background-image:
+      repeating-linear-gradient(60deg, var(--honey) 0, var(--honey) 1px, transparent 1px, transparent 60px),
+      repeating-linear-gradient(-60deg, var(--honey) 0, var(--honey) 1px, transparent 1px, transparent 60px);
+  }
+  .app{position:relative; z-index:1; max-width:640px; margin:0 auto; padding-bottom:60px;}
+
+  /* Header */
+  header{padding:28px 20px 8px;}
+  .eyebrow{
+    font-family:'IBM Plex Mono',monospace; font-size:12px; letter-spacing:0.12em;
+    text-transform:uppercase; color:var(--honey-light); margin:0 0 6px;
+  }
+  h1{
+    font-family:'Fraunces',serif; font-weight:600; font-size:34px; margin:0 0 6px;
+    letter-spacing:-0.01em;
+  }
+  .sub{color:var(--paper-dim); font-size:14px; line-height:1.5; margin:0;}
+
+  /* Week strip */
+  .weekstrip{display:flex; gap:6px; padding:18px 20px 4px; flex-wrap:wrap;}
+  .weekdot{
+    width:30px; height:30px; border-radius:8px;
+    display:flex; align-items:center; justify-content:center;
+    font-family:'IBM Plex Mono',monospace; font-size:12px;
+    background:var(--ink2); border:1px solid rgba(255,255,255,0.08);
+    color:var(--paper-dim); cursor:pointer; transition:all .15s ease;
+  }
+  .weekdot.current{border-color:var(--honey); color:var(--honey-light);}
+  .weekdot.active{background:var(--honey); color:var(--ink); border-color:var(--honey); font-weight:600;}
+  .weekdot.done::after{content:''; position:absolute;}
+
+  /* Card */
+  .card{
+    margin:16px 20px; background:var(--ink2); border-radius:var(--radius);
+    border:1px solid rgba(255,255,255,0.06); padding:22px 20px;
+  }
+  .diff-tag{
+    display:inline-block; font-family:'IBM Plex Mono',monospace; font-size:11px;
+    letter-spacing:0.06em; text-transform:uppercase; color:var(--honey-dim);
+    background:rgba(227,162,26,0.1); border:1px solid rgba(227,162,26,0.25);
+    padding:4px 10px; border-radius:20px; margin-bottom:14px;
+  }
+  .wordlist{list-style:none; margin:0; padding:0; display:grid; gap:10px;}
+  .wordlist li{
+    display:flex; justify-content:space-between; align-items:baseline;
+    padding:10px 0; border-bottom:1px solid rgba(255,255,255,0.06);
+    font-family:'Fraunces',serif; font-size:18px;
+  }
+  .wordlist li:last-child{border-bottom:none;}
+  .hint{font-family:'Inter',sans-serif; font-size:12px; color:var(--paper-dim); font-weight:400; text-align:right; max-width:60%;}
+
+  .btn{
+    font-family:'Inter',sans-serif; font-weight:600; font-size:14px;
+    border:none; border-radius:10px; padding:13px 20px; cursor:pointer;
+    transition:transform .1s ease, opacity .15s ease;
+  }
+  .btn:active{transform:scale(0.98);}
+  .btn-primary{background:var(--honey); color:var(--ink); width:100%; margin-top:16px;}
+  .btn-ghost{background:transparent; color:var(--paper-dim); border:1px solid rgba(255,255,255,0.15);}
+  .btn-row{display:flex; gap:10px; margin-top:16px;}
+  .btn-row .btn{flex:1;}
+
+  /* Quiz */
+  .quiz-word-num{font-family:'IBM Plex Mono',monospace; font-size:12px; color:var(--paper-dim); margin-bottom:10px;}
+  .speak-row{display:flex; align-items:center; gap:12px; margin-bottom:18px;}
+  .speak-btn{
+    width:56px; height:56px; border-radius:50%; background:var(--honey);
+    border:none; display:flex; align-items:center; justify-content:center;
+    cursor:pointer; flex:0 0 auto;
+  }
+  .speak-btn svg{width:24px; height:24px;}
+  .speak-hint{font-size:13px; color:var(--paper-dim);}
+  .spell-input{
+    width:100%; background:var(--ink); border:1px solid rgba(227,162,26,0.3);
+    border-radius:10px; padding:14px 16px; color:var(--paper);
+    font-family:'IBM Plex Mono',monospace; font-size:18px; letter-spacing:0.04em;
+    outline:none;
+  }
+  .spell-input:focus{border-color:var(--honey);}
+  .spell-input.correct{border-color:var(--good);}
+  .spell-input.wrong{border-color:var(--bad);}
+  .feedback{font-size:13px; margin-top:10px; min-height:18px; font-family:'IBM Plex Mono',monospace;}
+  .feedback.good{color:var(--good);}
+  .feedback.bad{color:var(--bad);}
+
+  .results h2{font-family:'Fraunces',serif; font-size:26px; margin:0 0 4px;}
+  .score-big{font-family:'Fraunces',serif; font-size:48px; color:var(--honey-light); margin:8px 0;}
+  .missed{margin-top:16px;}
+  .missed-item{display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid rgba(255,255,255,0.06); font-family:'IBM Plex Mono',monospace; font-size:13px;}
+  .missed-item .right{color:var(--good);}
+  .missed-item .wrong{color:var(--bad); text-decoration:line-through;}
+
+  footer{padding:20px; text-align:center; font-size:12px; color:var(--paper-dim); font-family:'IBM Plex Mono',monospace;}
+</style>
+</head>
+<body>
+<div class="hex-bg"></div>
+<div class="app" id="app"></div>
+
+<script>
+const WEEKS = [
+  { label:"Week 1 · Warm‑up", words:[
+    {w:"cat",h:"a small pet that meows"},{w:"jump",h:"to spring off the ground"},
+    {w:"happy",h:"feeling good"},{w:"table",h:"furniture you eat on"},
+    {w:"friend",h:"someone you like spending time with"},{w:"water",h:"what you drink"},
+    {w:"purple",h:"a color between red and blue"},{w:"garden",h:"a place to grow plants"} ]},
+  { label:"Week 2 · Building blocks", words:[
+    {w:"because",h:"for the reason that"},{w:"thought",h:"an idea in your mind"},
+    {w:"people",h:"more than one person"},{w:"believe",h:"to think something is true"},
+    {w:"different",h:"not the same"},{w:"favorite",h:"liked the most"},
+    {w:"answer",h:"a reply to a question"},{w:"picture",h:"an image or drawing"} ]},
+  { label:"Week 3 · Stepping up", words:[
+    {w:"necessary",h:"needed; required"},{w:"beautiful",h:"very pretty"},
+    {w:"calendar",h:"a chart showing days and months"},{w:"mountain",h:"a very tall landform"},
+    {w:"exercise",h:"physical activity"},{w:"business",h:"a company or trade"},
+    {w:"vacuum",h:"a device that sucks up dust"},{w:"February",h:"the second month of the year"} ]},
+  { label:"Week 4 · Getting tricky", words:[
+    {w:"definitely",h:"without doubt"},{w:"separate",h:"to divide apart"},
+    {w:"embarrass",h:"to make someone feel awkward"},{w:"occasion",h:"a particular event"},
+    {w:"privilege",h:"a special right or advantage"},{w:"conscience",h:"your inner sense of right and wrong"},
+    {w:"maintenance",h:"the process of keeping something in good condition"},{w:"questionnaire",h:"a set of written questions"} ]},
+  { label:"Week 5 · Sharper edges", words:[
+    {w:"rhythm",h:"a pattern of beats or movement"},
+    {w:"entrepreneur",h:"someone who starts a business"},
+    {w:"silhouette",h:"a dark outline against a light background"},
+    {w:"bureaucracy",h:"a system of officials running something"},
+    {w:"camaraderie",h:"mutual trust among friends"},
+    {w:"phenomenon",h:"a remarkable or unusual fact/event"},
+    {w:"acquaintance",h:"someone you know slightly"},
+    {w:"millennium",h:"a period of one thousand years"} ]},
+  { label:"Week 6 · Championship warm-up", words:[
+    {w:"onomatopoeia",h:"a word that imitates a sound, like 'buzz'"},
+    {w:"idiosyncrasy",h:"a peculiar habit or trait"},
+    {w:"chiaroscuro",h:"strong contrast between light and dark in art"},
+    {w:"logorrhea",h:"excessive, often incoherent talkativeness"},
+    {w:"pusillanimous",h:"showing a lack of courage"},
+    {w:"vicissitude",h:"a change of circumstances, often unwelcome"},
+    {w:"antediluvian",h:"extremely old or old-fashioned"},
+    {w:"quintessential",h:"representing the most perfect example of something"} ]},
+  { label:"Week 7 · Bee finals", words:[
+    {w:"floccinaucinihilipilification",h:"the act of estimating something as worthless"},
+    {w:"antidisestablishmentarianism",h:"opposition to withdrawing state support from a church"},
+    {w:"sesquipedalian",h:"characterized by long words"},
+    {w:"perspicacious",h:"having keen insight or judgment"},
+    {w:"epistemology",h:"the study of the nature of knowledge"},
+    {w:"pneumonoultramicroscopicsilicovolcanoconiosis",h:"a lung disease from fine ash/dust"},
+    {w:"Weltanschauung",h:"a particular philosophy or view of life"},
+    {w:"hippopotomonstrosesquippedaliophobia",h:"the fear of long words"} ]}
+];
+
+const KEY_WEEK = "current-week-index";
+const KEY_SCORES = "week-scores";
+
+let state = {
+  currentWeek: 0,       // assigned week (persisted)
+  viewWeek: 0,          // which week is being viewed
+  scores: {},           // { weekIndex: {best, attempts} }
+  mode: "study",        // study | quiz | results
+  quizIndex: 0,
+  quizInput: "",
+  quizResults: [],       // {word, typed, correct}
+  feedback: null,        // 'good' | 'bad' | null
+  loaded:false
+};
+
+async function loadState(){
+  try{
+    const w = await window.storage.get(KEY_WEEK);
+    if(w) state.currentWeek = JSON.parse(w.value);
+  }catch(e){}
+  try{
+    const s = await window.storage.get(KEY_SCORES);
+    if(s) state.scores = JSON.parse(s.value);
+  }catch(e){}
+  state.viewWeek = state.currentWeek;
+  state.loaded = true;
+  render();
+}
+
+async function saveCurrentWeek(){
+  try{ await window.storage.set(KEY_WEEK, JSON.stringify(state.currentWeek)); }catch(e){}
+}
+async function saveScores(){
+  try{ await window.storage.set(KEY_SCORES, JSON.stringify(state.scores)); }catch(e){}
+}
+
+function speak(word){
+  try{
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(word);
+    u.rate = 0.8;
+    window.speechSynthesis.speak(u);
+  }catch(e){}
+}
+
+function startQuiz(){
+  state.mode = "quiz";
+  state.quizIndex = 0;
+  state.quizInput = "";
+  state.quizResults = [];
+  state.feedback = null;
+  render();
+  setTimeout(()=> speak(WEEKS[state.viewWeek].words[0].w), 300);
+}
+
+function submitAnswer(){
+  const words = WEEKS[state.viewWeek].words;
+  const target = words[state.quizIndex].w;
+  const typed = state.quizInput.trim();
+  const correct = typed.toLowerCase() === target.toLowerCase();
+  state.quizResults.push({word:target, typed, correct});
+  state.feedback = correct ? "good" : "bad";
+  render();
+  setTimeout(()=>{
+    state.feedback = null;
+    if(state.quizIndex + 1 < words.length){
+      state.quizIndex++;
+      state.quizInput = "";
+      render();
+      setTimeout(()=> speak(words[state.quizIndex].w), 250);
+    } else {
+      finishQuiz();
+    }
+  }, 700);
+}
+
+function finishQuiz(){
+  state.mode = "results";
+  const total = state.quizResults.length;
+  const correctCount = state.quizResults.filter(r=>r.correct).length;
+  const prev = state.scores[state.viewWeek] || {best:0, attempts:0};
+  state.scores[state.viewWeek] = {
+    best: Math.max(prev.best, correctCount),
+    attempts: prev.attempts + 1,
+    total
+  };
+  saveScores();
+  if(state.viewWeek === state.currentWeek && correctCount === total && state.currentWeek < WEEKS.length - 1){
+    state.currentWeek++;
+    saveCurrentWeek();
+  }
+  render();
+}
+
+function goWeek(i){
+  state.viewWeek = i;
+  state.mode = "study";
+  render();
+}
+
+function icon(name){
+  if(name === "speaker"){
+    return `<svg viewBox="0 0 24 24" fill="none" stroke="#1B2430" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>`;
+  }
+  return "";
+}
+
+function render(){
+  const app = document.getElementById("app");
+  if(!state.loaded){
+    app.innerHTML = `<div style="padding:60px 20px; text-align:center; color:var(--paper-dim); font-family:'IBM Plex Mono',monospace;">loading hive…</div>`;
+    return;
+  }
+
+  const week = WEEKS[state.viewWeek];
+  const isCurrent = state.viewWeek === state.currentWeek;
+  const scoreInfo = state.scores[state.viewWeek];
+
+  const weekstrip = `
+    <div class="weekstrip">
+      ${WEEKS.map((w,i)=>{
+        let cls = "weekdot";
+        if(i === state.viewWeek) cls += " active";
+        else if(i === state.currentWeek) cls += " current";
+        const locked = i > state.currentWeek;
+        return `<div class="${cls}" ${locked ? '' : `onclick="goWeek(${i})"`} style="${locked ? 'opacity:0.3; cursor:not-allowed;' : ''}">${i+1}</div>`;
+      }).join("")}
+    </div>`;
+
+  let body = "";
+
+  if(state.mode === "study"){
+    body = `
+      <div class="card">
+        <span class="diff-tag">${week.label}</span>
+        <ul class="wordlist">
+          ${week.words.map(x=>`<li><span>${x.w}</span><span class="hint">${x.h}</span></li>`).join("")}
+        </ul>
+        <button class="btn btn-primary" onclick="startQuiz()">Start this week's test</button>
+        ${scoreInfo ? `<div style="margin-top:12px; font-family:'IBM Plex Mono',monospace; font-size:12px; color:var(--paper-dim);">Best score: ${scoreInfo.best}/${scoreInfo.total} · ${scoreInfo.attempts} attempt${scoreInfo.attempts>1?'s':''}</div>` : ''}
+      </div>`;
+  }
+
+  if(state.mode === "quiz"){
+    const total = week.words.length;
+    body = `
+      <div class="card">
+        <div class="quiz-word-num">Word ${state.quizIndex+1} of ${total}</div>
+        <div class="speak-row">
+          <button class="speak-btn" onclick="speak('${week.words[state.quizIndex].w.replace(/'/g,"\\'")}')">${icon('speaker')}</button>
+          <div class="speak-hint">Tap to hear it again.<br>Type what you hear below.</div>
+        </div>
+        <input id="spellInput" class="spell-input ${state.feedback === 'good' ? 'correct' : state.feedback === 'bad' ? 'wrong' : ''}"
+          autocomplete="off" autocapitalize="off" spellcheck="false"
+          placeholder="spell it here" value="${state.quizInput}"
+          oninput="state.quizInput=this.value" />
+        <div class="feedback ${state.feedback === 'good' ? 'good' : state.feedback === 'bad' ? 'bad' : ''}">
+          ${state.feedback === 'good' ? '✓ correct' : state.feedback === 'bad' ? '✗ was: ' + week.words[state.quizIndex].w : ''}
+        </div>
+        <button class="btn btn-primary" onclick="submitAnswer()" ${state.feedback ? 'disabled style="opacity:0.5;"' : ''}>Submit</button>
+      </div>`;
+  }
+
+  if(state.mode === "results"){
+    const correctCount = state.quizResults.filter(r=>r.correct).length;
+    const total = state.quizResults.length;
+    const leveledUp = state.viewWeek === state.currentWeek - 1;
+    body = `
+      <div class="card results">
+        <span class="diff-tag">${week.label} · results</span>
+        <div class="score-big">${correctCount}/${total}</div>
+        ${leveledUp ? `<div style="color:var(--honey-light); font-family:'IBM Plex Mono',monospace; font-size:13px; margin-bottom:10px;">🐝 Perfect! Next week just unlocked, and it gets harder.</div>` : ''}
+        <div class="missed">
+          ${state.quizResults.map(r => `
+            <div class="missed-item">
+              <span>${r.correct ? '✓ ' + r.word : '✗ ' + (r.typed || '—') + ' → <span class=\"right\">' + r.word + '</span>'}</span>
+            </div>`).join("")}
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-ghost" onclick="goWeek(${state.viewWeek})">Back to list</button>
+          <button class="btn btn-primary" onclick="startQuiz()">Retry this week</button>
+        </div>
+      </div>`;
+  }
+
+  app.innerHTML = `
+    <header>
+      <p class="eyebrow">Weekly spelling test</p>
+      <h1>${isCurrent ? "This week's words" : "Reviewing " + week.label}</h1>
+      <p class="sub">${isCurrent ? "Study the list, then take the test. Spell every word right to unlock a harder set next week." : "You're looking back at an earlier week. Jump ahead using your unlocked weeks below."}</p>
+    </header>
+    ${weekstrip}
+    ${body}
+    <footer>week ${state.viewWeek+1} of ${WEEKS.length} · progress saved automatically</footer>
+  `;
+
+  const input = document.getElementById("spellInput");
+  if(input){
+    input.focus();
+    input.addEventListener("keydown", (e)=>{
+      if(e.key === "Enter" && !state.feedback) submitAnswer();
+    });
+  }
+}
+
+loadState();
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
